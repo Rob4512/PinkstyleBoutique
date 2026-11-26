@@ -1,0 +1,365 @@
+﻿@page "/"
+@rendermode InteractiveServer
+@inject AppBdContext Bd
+
+<PageTitle>PinkStyle Boutique · Tienda Oficial</PageTitle>
+
+<div class="hero-boutique text-white p-4 p-md-5 mb-4 shadow">
+    <div class="row align-items-center">
+        <div class="col-md-8">
+            <span class="badge bg-white text-pinkstyle fw-bold mb-2 px-3 py-2 rounded-pill">
+                <i class="bi bi-stars me-1"></i> Colección Temporada 2026
+            </span>
+            <h1 class="display-5 fw-bold mb-2">PinkStyle Boutique</h1>
+            <p class="lead mb-0 opacity-90">
+                Moda contemporánea con inventario sincronizado en tiempo real. Elige tu talla, arma tu outfit y recibe en casa.
+            </p>
+        </div>
+        <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <div class="bg-white bg-opacity-10 rounded-4 p-3 d-inline-block text-start border border-white border-opacity-25">
+                <div class="small text-uppercase opacity-75">Disponibilidad en tienda</div>
+                <div class="fs-4 fw-bold"><i class="bi bi-bag-check me-1"></i> @productos.Count(p => p.Stock > 0) Modelos</div>
+                <div class="small"><i class="bi bi-box-seam me-1"></i> @productos.Sum(p => p.Stock) prendas en stock</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card card-boutique shadow-sm p-3 mb-4">
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <button class="btn btn-sm @(filtroGenero == "" ? "btn-pinkstyle" : "btn-outline-secondary")" @onclick='() => filtroGenero = ""'>Todas las prendas</button>
+        <button class="btn btn-sm @(filtroGenero == "Dama" ? "btn-pinkstyle" : "btn-outline-secondary")" @onclick='() => filtroGenero = "Dama"'>Dama</button>
+        <button class="btn btn-sm @(filtroGenero == "Caballero" ? "btn-pinkstyle" : "btn-outline-secondary")" @onclick='() => filtroGenero = "Caballero"'>Caballero</button>
+        <button class="btn btn-sm @(filtroGenero == "Unisex" ? "btn-pinkstyle" : "btn-outline-secondary")" @onclick='() => filtroGenero = "Unisex"'>Unisex</button>
+    </div>
+
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold text-muted">Buscar prenda o estilo</label>
+            <div class="input-group">
+                <span class="input-group-text bg-white"><i class="bi bi-search text-pinkstyle"></i></span>
+                <input type="text" class="form-control" @bind="filtroTexto" @bind:event="oninput" placeholder="Ej. Vestido, Blazer, Lino..." />
+            </div>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted">Talla</label>
+            <select class="form-select" @bind="filtroTalla">
+                <option value="">Todas</option>
+                <option value="XS">XS</option>
+                <option value="S">S</option>
+                <option value="M">M</option>
+                <option value="L">L</option>
+                <option value="XL">XL</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted">Color</label>
+            <input type="text" class="form-control" @bind="filtroColor" @bind:event="oninput" placeholder="Ej. Rosa, Negro..." />
+        </div>
+        <div class="col-md-2">
+            <label class="form-label small fw-semibold text-muted">Precio máx. ($)</label>
+            <input type="number" class="form-control" @bind="filtroPrecioMax" placeholder="Ej. 1200" />
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-outline-dark w-100" @onclick="LimpiarFiltros">
+                <i class="bi bi-arrow-counterclockwise me-1"></i> Limpiar
+            </button>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-8">
+        @if (!ProductosFiltrados.Any())
+        {
+            <div class="alert alert-light border text-center p-5 rounded-4">
+                <i class="bi bi-bag-heart fs-1 text-pinkstyle d-block mb-2"></i>
+                <h5>No hay prendas para mostrar</h5>
+                <p class="text-muted mb-0">Agrega prendas desde el módulo de <strong>Inventario (Admin)</strong> o limpia los filtros.</p>
+            </div>
+        }
+        else
+        {
+            <div class="row g-3">
+                @foreach (var p in ProductosFiltrados)
+                {
+                    <div class="col-md-6">
+                        <div class="card producto-card h-100 shadow-sm">
+                            <div class="card-body d-flex flex-column">
+                                <div class="d-flex justify-content-between align-items-center mb-3">
+                                    <span class="badge-talla">Talla @p.Talla</span>
+                                    @if (p.Stock > 5)
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle">
+                                            <i class="bi bi-check-circle me-1"></i>@p.Stock disponibles
+                                        </span>
+                                    }
+                                    else if (p.Stock > 0)
+                                    {
+                                        <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+                                            <i class="bi bi-exclamation-triangle me-1"></i>¡Últimas @p.Stock!
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-danger">Agotado</span>
+                                    }
+                                </div>
+
+                                <h5 class="fw-bold mb-1">@p.Nombre</h5>
+                                <p class="text-muted small mb-3">@p.Descripcion</p>
+
+                                <div class="mt-auto">
+                                    <div class="d-flex justify-content-between align-items-center mb-3 pt-2 border-top">
+                                        <span class="small text-muted">
+                                            <i class="bi bi-palette me-1 text-pinkstyle"></i> <strong>@p.Color</strong>
+                                        </span>
+                                        <span class="fs-4 fw-bold text-pinkstyle">$@p.Precio.ToString("N2")</span>
+                                    </div>
+
+                                    <button class="btn btn-pinkstyle w-100 py-2" disabled="@(p.Stock <= 0)" @onclick="() => AgregarAlCarrito(p)">
+                                        <i class="bi bi-bag-plus me-1"></i>
+                                        @(p.Stock > 0 ? "Agregar al carrito" : "Sin existencias")
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card card-boutique shadow-sm p-3 sticky-top" style="top: 1rem;">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="fw-bold text-pinkstyle mb-0">
+                    <i class="bi bi-bag-heart-fill me-1"></i> Tu Carrito
+                </h5>
+                <span class="badge rounded-pill bg-pinkstyle">@carrito.Sum(x => x.Cantidad) artículos</span>
+            </div>
+            <hr />
+
+            @if (!string.IsNullOrEmpty(mensajePedido))
+            {
+                <div class="alert alert-success d-flex align-items-center py-2 small">
+                    <i class="bi bi-check-circle-fill fs-5 me-2"></i>
+                    <div>@mensajePedido</div>
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(mensajeError))
+            {
+                <div class="alert alert-danger py-2 small">@mensajeError</div>
+            }
+
+            @if (carrito.Count == 0)
+            {
+                <div class="text-center py-4 text-muted">
+                    <i class="bi bi-bag fs-1 d-block mb-2 opacity-50"></i>
+                    <p class="mb-0 small">Aún no has agregado prendas a tu bolsa.</p>
+                </div>
+            }
+            else
+            {
+                <div class="list-group list-group-flush mb-3">
+                    @foreach (var item in carrito)
+                    {
+                        <div class="list-group-item px-0 py-2">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold small">@item.Producto?.Nombre</div>
+                                    <span class="badge bg-light text-dark border">Talla @item.Producto?.Talla</span>
+                                    <span class="text-muted small ms-1">@item.Producto?.Color</span>
+                                </div>
+                                <span class="fw-bold text-pinkstyle">$@item.Subtotal.ToString("N2")</span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-2">
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-secondary" @onclick="() => DisminuirCantidad(item)">-</button>
+                                    <span class="btn btn-light disabled fw-bold px-3">@item.Cantidad</span>
+                                    <button class="btn btn-outline-secondary" @onclick="() => AumentarCantidad(item)">+</button>
+                                </div>
+                                <button class="btn btn-sm text-danger" @onclick="() => QuitarDelCarrito(item)">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label small fw-bold">Cliente y Dirección de Envío</label>
+                    <select class="form-select form-select-sm" @bind="idClienteSeleccionado">
+                        <option value="0">-- Selecciona quién compra --</option>
+                        @foreach (var c in clientes)
+                        {
+                            <option value="@c.ID_Cliente">@c.Nombre · @c.Direccion_Envio</option>
+                        }
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label small fw-bold">Método de Pago</label>
+                    <select class="form-select form-select-sm" @bind="metodoPago">
+                        <option value="Tarjeta de Crédito/Débito">Tarjeta de Crédito/Débito</option>
+                        <option value="Transferencia SPEI">Transferencia SPEI</option>
+                        <option value="Efectivo">Efectivo</option>
+                    </select>
+                </div>
+
+                <div class="bg-light p-3 rounded-3 mb-3">
+                    <div class="d-flex justify-content-between small text-muted mb-1">
+                        <span>Envío estándar</span>
+                        <span class="text-success fw-semibold">Gratis</span>
+                    </div>
+                    <div class="d-flex justify-content-between fs-5 fw-bold">
+                        <span>Total a pagar</span>
+                        <span class="text-pinkstyle">$@carrito.Sum(x => x.Subtotal).ToString("N2")</span>
+                    </div>
+                </div>
+
+                <button class="btn btn-pinkstyle w-100 py-2" @onclick="ConfirmarPedido">
+                    <i class="bi bi-lock-fill me-1"></i> Finalizar Compra
+                </button>
+            }
+        </div>
+    </div>
+</div>
+
+<footer class="text-center text-muted small mt-5 pt-3 border-top">
+    PinkStyle Boutique © 2026 · Desarrollado por Roberto Díaz Velázquez, Alexis Emmanuel Cobián Morales y Uriel Francisco González Lemus
+</footer>
+
+@code {
+    private List<Producto> productos = new();
+    private List<Cliente> clientes = new();
+    private List<Detalle_Venta> carrito = new();
+
+    private string filtroGenero = "";
+    private string filtroTexto = "";
+    private string filtroTalla = "";
+    private string filtroColor = "";
+    private decimal? filtroPrecioMax;
+
+    private int idClienteSeleccionado = 0;
+    private string metodoPago = "Tarjeta de Crédito/Débito";
+    private string mensajePedido = "";
+    private string mensajeError = "";
+
+    private IEnumerable<Producto> ProductosFiltrados => productos.Where(p =>
+        (string.IsNullOrWhiteSpace(filtroGenero) || p.Descripcion.Contains(filtroGenero, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrWhiteSpace(filtroTexto) || p.Nombre.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase) || p.Descripcion.Contains(filtroTexto, StringComparison.OrdinalIgnoreCase)) &&
+        (string.IsNullOrWhiteSpace(filtroTalla) || p.Talla == filtroTalla) &&
+        (string.IsNullOrWhiteSpace(filtroColor) || p.Color.Contains(filtroColor, StringComparison.OrdinalIgnoreCase)) &&
+        (!filtroPrecioMax.HasValue || filtroPrecioMax <= 0 || p.Precio <= filtroPrecioMax.Value)
+    );
+
+    protected override async Task OnInitializedAsync()
+    {
+        productos = await Bd.Productos.ToListAsync();
+        clientes = await Bd.Clientes.ToListAsync();
+    }
+
+    private void AgregarAlCarrito(Producto prod)
+    {
+        mensajePedido = "";
+        mensajeError = "";
+        var existente = carrito.FirstOrDefault(x => x.ID_Producto == prod.ID_Producto);
+        if (existente != null)
+        {
+            if (existente.Cantidad < prod.Stock)
+            {
+                existente.Cantidad++;
+                existente.Subtotal = existente.Cantidad * prod.Precio;
+            }
+        }
+        else
+        {
+            carrito.Add(new Detalle_Venta
+            {
+                ID_Producto = prod.ID_Producto,
+                Producto = prod,
+                Cantidad = 1,
+                Subtotal = prod.Precio
+            });
+        }
+    }
+
+    private void AumentarCantidad(Detalle_Venta item)
+    {
+        if (item.Producto != null && item.Cantidad < item.Producto.Stock)
+        {
+            item.Cantidad++;
+            item.Subtotal = item.Cantidad * item.Producto.Precio;
+        }
+    }
+
+    private void DisminuirCantidad(Detalle_Venta item)
+    {
+        if (item.Cantidad > 1 && item.Producto != null)
+        {
+            item.Cantidad--;
+            item.Subtotal = item.Cantidad * item.Producto.Precio;
+        }
+        else
+        {
+            carrito.Remove(item);
+        }
+    }
+
+    private void QuitarDelCarrito(Detalle_Venta item) => carrito.Remove(item);
+
+    private async Task ConfirmarPedido()
+    {
+        mensajeError = "";
+        if (idClienteSeleccionado == 0)
+        {
+            mensajeError = "Por favor selecciona un cliente para el envío.";
+            return;
+        }
+        if (carrito.Count == 0) return;
+
+        var nuevaVenta = new Venta
+        {
+            ID_Cliente = idClienteSeleccionado,
+            Fecha_Hora = DateTime.Now,
+            Metodo_Pago = metodoPago,
+            Total = carrito.Sum(x => x.Subtotal)
+        };
+
+        Bd.Ventas.Add(nuevaVenta);
+        await Bd.SaveChangesAsync();
+
+        foreach (var item in carrito)
+        {
+            Bd.Detalles_Venta.Add(new Detalle_Venta
+            {
+                ID_Venta = nuevaVenta.ID_Venta,
+                ID_Producto = item.ID_Producto,
+                Cantidad = item.Cantidad,
+                Subtotal = item.Subtotal
+            });
+
+            var prodDb = await Bd.Productos.FindAsync(item.ID_Producto);
+            if (prodDb != null)
+            {
+                prodDb.Stock -= item.Cantidad;
+            }
+        }
+
+        await Bd.SaveChangesAsync();
+        carrito.Clear();
+        productos = await Bd.Productos.ToListAsync();
+        mensajePedido = $"¡Pedido #{nuevaVenta.ID_Venta} confirmado! El inventario se actualizó automáticamente.";
+    }
+
+    private void LimpiarFiltros()
+    {
+        filtroGenero = "";
+        filtroTexto = "";
+        filtroTalla = "";
+        filtroColor = "";
+        filtroPrecioMax = null;
+    }
+}

@@ -1,0 +1,217 @@
+﻿@page "/ventas"
+@rendermode InteractiveServer
+@inject AppBdContext Bd
+
+<PageTitle>Caja y Reportes - PinkStyle Boutique</PageTitle>
+
+<h3 class="text-pinkstyle fw-bold mb-3">Módulo de Ventas Rápidas y Reportes</h3>
+
+<div class="row g-4 mb-4">
+    <!-- Venta Rápida en Mostrador (Empleados / Vendedores) -->
+    <div class="col-md-6">
+        <div class="card card-boutique shadow-sm p-3 h-100">
+            <h5 class="fw-bold">Registrar Venta Rápida en Tienda</h5>
+            @if (!string.IsNullOrEmpty(mensaje))
+            {
+                <div class="alert alert-info py-2">@mensaje</div>
+            }
+
+            <div class="mb-2">
+                <label class="form-label">Cliente</label>
+                <select class="form-select" @bind="idCliente">
+                    <option value="0">-- Selecciona Cliente --</option>
+                    @foreach (var c in clientes)
+                    {
+                        <option value="@c.ID_Cliente">@c.Nombre</option>
+                    }
+                </select>
+            </div>
+
+            <div class="mb-2">
+                <label class="form-label">Prenda (Stock en tiempo real)</label>
+                <select class="form-select" @bind="idProducto">
+                    <option value="0">-- Selecciona Prenda --</option>
+                    @foreach (var p in productos.Where(x => x.Stock > 0))
+                    {
+                        <option value="@p.ID_Producto">@p.Nombre (@p.Talla - @p.Color) | $@p.Precio | Stock: @p.Stock</option>
+                    }
+                </select>
+            </div>
+
+            <div class="row g-2 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label">Cantidad</label>
+                    <input type="number" class="form-control" min="1" @bind="cantidad" />
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Método de Pago</label>
+                    <select class="form-select" @bind="metodoPago">
+                        <option value="Efectivo">Efectivo</option>
+                        <option value="Tarjeta">Tarjeta</option>
+                        <option value="Transferencia">Transferencia</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn btn-pinkstyle" @onclick="RegistrarVentaRapida">Cobrar y Descontar Stock</button>
+        </div>
+    </div>
+
+    <!-- Reporte de Prendas Más Vendidas (Administradores) -->
+    <div class="col-md-6">
+        <div class="card card-boutique shadow-sm p-3 h-100">
+            <h5 class="fw-bold">Reporte: Artículos Más Vendidos</h5>
+            <table class="table table-sm table-bordered mt-2">
+                <thead class="table-light">
+                    <tr>
+                        <th>Prenda</th>
+                        <th>Talla / Color</th>
+                        <th>Unidades Vendidas</th>
+                        <th>Ingresos</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in topProductos)
+                    {
+                        <tr>
+                            <td>@r.Nombre</td>
+                            <td>@r.Talla / @r.Color</td>
+                            <td class="fw-bold">@r.TotalVendido</td>
+                            <td>$@r.Ingresos.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<h5 class="fw-bold">Historial de Ventas Realizadas</h5>
+<table class="table table-striped table-hover align-middle">
+    <thead class="table-dark">
+        <tr>
+            <th>Ticket #</th>
+            <th>Fecha y Hora</th>
+            <th>Cliente</th>
+            <th>Método de Pago</th>
+            <th>Artículos</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var v in historialVentas)
+        {
+            <tr>
+                <td>@v.ID_Venta</td>
+                <td>@v.Fecha_Hora.ToString("dd/MM/yyyy HH:mm")</td>
+                <td>@v.Cliente?.Nombre</td>
+                <td>@v.Metodo_Pago</td>
+                <td>
+                    @foreach (var d in v.DetallesVenta)
+                    {
+                        <div>• @d.Producto?.Nombre (@d.Cantidad x $@d.Producto?.Precio)</div>
+                    }
+                </td>
+                <td class="fw-bold text-pinkstyle">$@v.Total.ToString("N2")</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<Cliente> clientes = new();
+    private List<Producto> productos = new();
+    private List<Venta> historialVentas = new();
+    private List<ReporteProducto> topProductos = new();
+
+    private int idCliente = 0;
+    private int idProducto = 0;
+    private int cantidad = 1;
+    private string metodoPago = "Efectivo";
+    private string mensaje = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarDatos();
+    }
+
+    private async Task CargarDatos()
+    {
+        clientes = await Bd.Clientes.ToListAsync();
+        productos = await Bd.Productos.ToListAsync();
+        historialVentas = await Bd.Ventas
+            .Include(v => v.Cliente)
+            .Include(v => v.DetallesVenta)
+            .ThenInclude(d => d.Producto)
+            .OrderByDescending(v => v.Fecha_Hora)
+            .ToListAsync();
+
+        topProductos = await Bd.Detalles_Venta
+            .Include(d => d.Producto)
+            .GroupBy(d => new { d.ID_Producto, d.Producto!.Nombre, d.Producto.Talla, d.Producto.Color })
+            .Select(g => new ReporteProducto
+            {
+                Nombre = g.Key.Nombre,
+                Talla = g.Key.Talla,
+                Color = g.Key.Color,
+                TotalVendido = g.Sum(x => x.Cantidad),
+                Ingresos = g.Sum(x => x.Subtotal)
+            })
+            .OrderByDescending(x => x.TotalVendido)
+            .Take(5)
+            .ToListAsync();
+    }
+
+    private async Task RegistrarVentaRapida()
+    {
+        if (idCliente == 0 || idProducto == 0 || cantidad <= 0)
+        {
+            mensaje = "Selecciona cliente, prenda y una cantidad válida.";
+            return;
+        }
+
+        var prod = await Bd.Productos.FindAsync(idProducto);
+        if (prod == null || prod.Stock < cantidad)
+        {
+            mensaje = "No hay stock suficiente para esa cantidad.";
+            return;
+        }
+
+        decimal subtotal = prod.Precio * cantidad;
+
+        var venta = new Venta
+        {
+            ID_Cliente = idCliente,
+            Fecha_Hora = DateTime.Now,
+            Metodo_Pago = metodoPago,
+            Total = subtotal
+        };
+
+        Bd.Ventas.Add(venta);
+        await Bd.SaveChangesAsync();
+
+        Bd.Detalles_Venta.Add(new Detalle_Venta
+        {
+            ID_Venta = venta.ID_Venta,
+            ID_Producto = prod.ID_Producto,
+            Cantidad = cantidad,
+            Subtotal = subtotal
+        });
+
+        prod.Stock -= cantidad;
+        await Bd.SaveChangesAsync();
+
+        mensaje = $"Venta #{venta.ID_Venta} cobrada con éxito.";
+        cantidad = 1;
+        await CargarDatos();
+    }
+
+    private class ReporteProducto
+    {
+        public string Nombre { get; set; } = "";
+        public string Talla { get; set; } = "";
+        public string Color { get; set; } = "";
+        public int TotalVendido { get; set; }
+        public decimal Ingresos { get; set; }
+    }
+}

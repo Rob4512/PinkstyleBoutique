@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="PinkstyleBoutique.ApiService/PinkstyleBoutique.ApiService.csproj" />
+  <Project Path="PinkstyleBoutique.AppHost/PinkstyleBoutique.AppHost.csproj" />
+  <Project Path="PinkstyleBoutique.ServiceDefaults/PinkstyleBoutique.ServiceDefaults.csproj" />
+  <Project Path="PinkstyleBoutique.Web/PinkstyleBoutique.Web.csproj" />
+</Solution>
